@@ -16,7 +16,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+      build_type: ${{ steps.pages.outputs.build_type }}
+    steps:
+      - name: Detect Pages source
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          resp="$(gh api "repos/${GITHUB_REPOSITORY}/pages" 2>/tmp/pages.err)"
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "GitHub Pages is not enabled yet. Branch source main / root will serve the site after the owner enables it."
+            cat /tmp/pages.err || true
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "build_type=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$resp"
+          build_type="$(printf '%s' "$resp" | jq -r '.build_type // empty')"
+          source_branch="$(printf '%s' "$resp" | jq -r '.source.branch // empty')"
+          source_path="$(printf '%s' "$resp" | jq -r '.source.path // empty')"
+          echo "Pages enabled. build_type=${build_type} branch=${source_branch} path=${source_path}"
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+          echo "build_type=${build_type}" >> "$GITHUB_OUTPUT"
+
+  branch:
+    needs: detect
+    if: needs.detect.outputs.enabled != 'true' || needs.detect.outputs.build_type != 'workflow'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep branch-based Pages on main root
+        run: |
+          echo "Leaving GitHub Pages on the repository branch source."
+          echo "The static site files are already at the root of main, including index.html, manifest.json, apple-touch-icon.png, and assets/*.glb."
+
   deploy:
+    needs: detect
+    if: needs.detect.outputs.build_type == 'workflow'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -25,10 +66,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Enable and configure Pages
+      - name: Configure Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Assemble published site
         run: |
