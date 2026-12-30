@@ -10,7 +10,7 @@ import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer
 import { BOTS, REALM_LABEL, type BotDef, type BotPhase, type RealmId } from '../data/bots'
 import { createAirport, createBrassBeam, createBridge, createCitadel, createKunlunClouds, createObservatory, createSanctuaryBasin, createSpiritBeam, createWarpBeam } from './architecture'
 import { createAtmosphere, type AtmosphereHandles } from './atmosphere'
-import type { BotRuntime, CameraPose, CameraPresetId, LightingId, LogEntry, WorldEvents } from './types'
+import type { BotRuntime, CameraPose, CameraPresetId, CommandView, LightingId, LogEntry, WorldEvents } from './types'
 
 const FOOTPRINT = 43
 const REALM_POS: Record<RealmId, THREE.Vector3> = {
@@ -35,6 +35,18 @@ const REALM_RADIUS: Record<RealmId, number> = {
   ark: 28,
   kunlun: 11.2,
   steam: 34,
+}
+
+const REALM_SHORT: Record<RealmId, string> = {
+  palace: '千相宫',
+  academy: '星辉',
+  citadel: '军贸',
+  airport: 'HDJ',
+  observatory: '观星台',
+  sanctuary: '水晶宫',
+  ark: '方舟',
+  kunlun: '昆仑',
+  steam: '心城',
 }
 
 const REALM_COLOR: Record<RealmId, string> = {
@@ -67,11 +79,19 @@ interface LoadedModel {
   triangles: number
 }
 
+interface RealmMarkActor {
+  realm: RealmId
+  badge: HTMLDivElement
+  label: CSS2DObject
+}
+
 interface BotActor {
   def: BotDef
   group: THREE.Group
   label: CSS2DObject
   badge: HTMLDivElement
+  nameEl: HTMLElement
+  roleEl: HTMLElement
   trail: THREE.Mesh
   comets: THREE.Mesh[]
   trailPoints: THREE.Vector3[]
@@ -382,6 +402,8 @@ export class WanxiangWorld {
   private portalGates: THREE.Vector3[] = []
   private pulses: Array<{ group: THREE.Group; age: number; life: number }> = []
   private bots: BotActor[] = []
+  private realmMarks: RealmMarkActor[] = []
+  private commandView: CommandView | null = null
   private labelsVisible = true
   private selectedId: string | null = null
   private followEggbot = false
@@ -609,6 +631,9 @@ export class WanxiangWorld {
     this.bots.forEach((bot) => {
       bot.badge.style.display = visible ? 'flex' : 'none'
     })
+    this.realmMarks.forEach((mark) => {
+      mark.badge.style.display = visible && !mark.badge.hidden ? 'flex' : 'none'
+    })
   }
 
   selectBot(id: string | null) {
@@ -619,6 +644,13 @@ export class WanxiangWorld {
     if (!bot) return
     this.tour = false
     this.followEggbot = id === 'dr-eggbot' ? this.followEggbot : false
+    if (this.commandView) {
+      const pose = this.presets.get(bot.def.realm)
+      if (pose) {
+        this.flyTo(pose)
+        return
+      }
+    }
     const pos = bot.group.position
     this.flyTo({
       position: [pos.x + 6.5, pos.y + 4.2, pos.z + 7.5],
@@ -630,6 +662,19 @@ export class WanxiangWorld {
     this.followEggbot = follow
     this.tour = false
     if (follow) this.selectedId = 'dr-eggbot'
+  }
+
+  flyToRealm(realm: RealmId) {
+    this.tour = false
+    this.followEggbot = false
+    const pose = this.presets.get(realm)
+    if (pose) this.flyTo(pose)
+    this.events.onSelectRealm?.(realm)
+  }
+
+  setCommandView(view: CommandView | null) {
+    this.commandView = view
+    this.applyCommandView()
   }
 
   getBotRuntime(): BotRuntime[] {
@@ -928,6 +973,8 @@ export class WanxiangWorld {
         group,
         label,
         badge,
+        nameEl,
+        roleEl,
         trail,
         comets,
         trailPoints: [slot.clone()],
@@ -962,6 +1009,73 @@ export class WanxiangWorld {
 
     this.emitBots()
     this.events.onEggbot(REALM_LABEL.palace, '准备巡检地面诸境、星环方舟、昆仑山海与蒸汽机械心城')
+    this.buildRealmMarks()
+    this.applyCommandView()
+  }
+
+  private buildRealmMarks() {
+    if (this.realmMarks.length > 0) return
+    ;(Object.keys(REALM_POS) as RealmId[]).forEach((realm) => {
+      const anchor = document.createElement('div')
+      anchor.className = 'realm-anchor'
+      const badge = document.createElement('div')
+      badge.className = 'realm-badge'
+      badge.hidden = true
+      const pip = document.createElement('i')
+      const nameEl = document.createElement('strong')
+      nameEl.textContent = REALM_SHORT[realm]
+      const stateEl = document.createElement('span')
+      badge.append(pip, nameEl, stateEl)
+      badge.addEventListener('click', (event) => {
+        event.stopPropagation()
+        this.flyToRealm(realm)
+      })
+      anchor.appendChild(badge)
+      const label = new CSS2DObject(anchor)
+      const y = realm === 'ark' ? ARK_ORBIT_Y + 10 : realm === 'kunlun' ? KUNLUN_BASE_Y + 16 : 12
+      label.position.set(REALM_POS[realm].x, y, REALM_POS[realm].z)
+      this.scene.add(label)
+      this.realmMarks.push({ realm, badge, label })
+    })
+  }
+
+  private applyCommandView() {
+    const view = this.commandView
+    this.bots.forEach((bot) => {
+      const mark = view?.bots.find((item) => item.botId === bot.def.id)
+      if (!view) {
+        bot.nameEl.textContent = bot.def.name
+        bot.roleEl.textContent = bot.def.role
+        bot.badge.classList.remove('is-quiet')
+        bot.badge.style.pointerEvents = 'auto'
+        return
+      }
+      if (!mark || mark.quiet) {
+        bot.nameEl.textContent = bot.def.name
+        bot.roleEl.textContent = ''
+        bot.badge.classList.add('is-quiet')
+        bot.badge.style.pointerEvents = 'none'
+        return
+      }
+      bot.badge.style.pointerEvents = 'auto'
+      bot.nameEl.textContent = bot.def.name
+      bot.roleEl.textContent = mark.label
+      bot.badge.classList.remove('is-quiet')
+    })
+
+    this.realmMarks.forEach((mark) => {
+      const realm = view?.realms.find((item) => item.realm === mark.realm)
+      const stateEl = mark.badge.querySelector('span')
+      mark.badge.classList.remove('state-decide', 'state-blocked', 'state-active', 'state-idle', 'state-done')
+      if (!view || !realm) {
+        mark.badge.hidden = true
+        return
+      }
+      mark.badge.hidden = false
+      if (stateEl) stateEl.textContent = `${realm.count}`
+      mark.badge.dataset.rank = realm.state
+      mark.badge.classList.add(`state-${realm.state}`)
+    })
   }
 
   private buildSlots(): Record<RealmId, THREE.Vector3[]> {
@@ -1312,6 +1426,10 @@ export class WanxiangWorld {
   }
 
   private updateBot(bot: BotActor, dt: number, time: number, index: number) {
+    if (this.commandView) {
+      bot.group.position.set(bot.anchor.x, this.standY[bot.visiting], bot.anchor.z)
+      return
+    }
     if (bot.path.length === 0) {
       const orbit = time * 0.85 + index * 0.7
       bot.group.position.x = bot.anchor.x + Math.cos(orbit) * 1.55
@@ -1648,8 +1766,55 @@ export class WanxiangWorld {
       const scale = THREE.MathUtils.clamp((this.mobile ? 14 : 18) / dist, this.mobile ? 0.42 : 0.55, this.mobile ? 0.86 : 1.05)
       bot.badge.style.transform = `translate(-50%, -130%) scale(${scale})`
       const fade = this.mobile ? THREE.MathUtils.clamp(1.05 - dist / 120, 0.08, 0.92) : THREE.MathUtils.clamp(1.2 - dist / 160, 0.2, 1)
-      bot.badge.style.opacity = this.labelsVisible ? String(fade) : '0'
+      const quiet = bot.badge.classList.contains('is-quiet')
+      bot.badge.style.opacity = !this.labelsVisible || quiet ? '0' : String(fade)
       bot.badge.classList.toggle('is-selected', bot.def.id === this.selectedId)
+    })
+    this.layoutRealmMarks()
+  }
+
+  private layoutRealmMarks() {
+    const width = this.canvas.clientWidth || window.innerWidth
+    const height = this.canvas.clientHeight || window.innerHeight
+    const rank: Record<string, number> = { decide: 0, blocked: 1, active: 2, idle: 3, done: 4 }
+    const visible = this.realmMarks
+      .filter((mark) => this.labelsVisible && !mark.badge.hidden)
+      .sort((a, b) => (rank[a.badge.dataset.rank ?? 'idle'] ?? 9) - (rank[b.badge.dataset.rank ?? 'idle'] ?? 9))
+
+    this.realmMarks.forEach((mark) => {
+      if (!this.labelsVisible || mark.badge.hidden) mark.badge.style.display = 'none'
+    })
+
+    const placed: Array<{ l: number; t: number; r: number; b: number }> = []
+    visible.forEach((mark) => {
+      const origin = REALM_POS[mark.realm].clone()
+      origin.y = mark.realm === 'ark' ? 72 : mark.realm === 'kunlun' ? 28 : 12
+      const projected = origin.project(this.camera)
+      if (projected.z > 1) {
+        mark.badge.style.display = 'none'
+        return
+      }
+      const x = (projected.x * 0.5 + 0.5) * width
+      const y = (-projected.y * 0.5 + 0.5) * height
+      const w = this.mobile ? 72 : 86
+      const offsets = [0, -28, 28, -54, 54]
+      let chosen: number | null = null
+      for (const offset of offsets) {
+        const box = { l: x - w / 2, t: y - 34 + offset, r: x + w / 2, b: y - 10 + offset }
+        const hits = placed.some((other) => !(box.r < other.l + 4 || box.l > other.r - 4 || box.b < other.t + 3 || box.t > other.b - 3))
+        const inHud = box.t < (this.mobile ? 108 : 96) || box.b > height - (this.mobile ? 92 : 78)
+        if (!hits && !inHud) {
+          chosen = offset
+          placed.push(box)
+          break
+        }
+      }
+      if (chosen === null) {
+        mark.badge.style.display = 'none'
+        return
+      }
+      mark.badge.style.display = 'flex'
+      mark.badge.style.transform = `translate(-50%, calc(-140% + ${chosen}px))`
     })
   }
 
@@ -1708,6 +1873,11 @@ export class WanxiangWorld {
       this.selectBot(hitBot)
       return
     }
+    const hitRealm = this.pickRealm(event.clientX, event.clientY)
+    if (hitRealm) {
+      this.flyToRealm(hitRealm)
+      return
+    }
     if (isDouble) this.focusAt(event.clientX, event.clientY)
   }
 
@@ -1724,6 +1894,27 @@ export class WanxiangWorld {
     )
     const hit = hits.find((item) => item.object.userData.botId)
     return (hit?.object.userData.botId as string | undefined) ?? null
+  }
+
+  private pickRealm(clientX: number, clientY: number) {
+    if (!this.commandView) return null
+    this.setPointer(clientX, clientY)
+    this.raycaster.setFromCamera(this.pointer, this.camera)
+    let bestRealm: RealmId | null = null
+    let bestDist = 0.08
+    this.commandView.realms.forEach((mark) => {
+      const origin = REALM_POS[mark.realm]
+      const point = origin.clone().project(this.camera)
+      if (point.z > 1) return
+      const dx = (point.x - this.pointer.x) * 0.5
+      const dy = (point.y - this.pointer.y) * 0.5
+      const dist = Math.hypot(dx, dy)
+      if (dist < bestDist) {
+        bestDist = dist
+        bestRealm = mark.realm
+      }
+    })
+    return bestRealm
   }
 
   private focusAt(clientX: number, clientY: number) {
