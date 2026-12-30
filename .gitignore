@@ -1,0 +1,4 @@
+wanxiang/node_modules/
+wanxiang/dist/
+wanxiang/public/assets/*.glb
+.DS_Store

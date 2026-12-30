@@ -1,10 +1,12 @@
 {
   "name": "Boss JY AI 万象世界",
   "short_name": "万象世界",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
+  "prefer_related_applications": false,
   "background_color": "#070b14",
   "theme_color": "#070b14",
   "icons": [
