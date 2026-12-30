@@ -37,6 +37,24 @@ export interface LogEntry {
   text: string
 }
 
+export interface CommandBotMark {
+  botId: string
+  label: string
+  quiet: boolean
+}
+
+export interface CommandRealmMark {
+  realm: RealmId
+  label: string
+  state: string
+  count: number
+}
+
+export interface CommandView {
+  bots: CommandBotMark[]
+  realms: CommandRealmMark[]
+}
+
 export interface WorldEvents {
   onProgress: (progress: number, label: string) => void
   onReady: () => void
@@ -44,6 +62,7 @@ export interface WorldEvents {
   onBots: (bots: BotRuntime[]) => void
   onLog: (entry: LogEntry) => void
   onSelectBot: (botId: string | null) => void
+  onSelectRealm?: (realm: RealmId | null) => void
   onEggbot: (realmLabel: string, task: string) => void
 }
 

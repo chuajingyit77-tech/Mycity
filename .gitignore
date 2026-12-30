@@ -1,4 +1,7 @@
 wanxiang/node_modules/
 wanxiang/dist/
 wanxiang/public/assets/*.glb
+snapshot.enc.json
+wanxiang/public/snapshot.enc.json
+wanxiang/dist/snapshot.enc.json
 .DS_Store

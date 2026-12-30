@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "at": "2026-12-30 18:00",
+  "teams": [
+    { "bot": "grok-bot", "name": "总管", "state": "decide", "summary": "有几件要你拍板", "seen": "12-30" },
+    { "bot": "trade-ceo", "name": "军贸", "state": "decide", "summary": "报价和交期等你定", "seen": "12-30" },
+    { "bot": "hdj-ceo", "name": "HDJ", "state": "blocked", "summary": "现场回执还没到", "seen": "12-30" },
+    { "bot": "prospek-ceo", "name": "Prospek", "state": "decide", "summary": "样机节点要你看一眼", "seen": "12-30" },
+    { "bot": "trader", "name": "交易", "state": "idle", "summary": "今天没有新动作", "seen": "12-30" },
+    { "bot": "assistant", "name": "助手", "state": "active", "summary": "日程已经排好", "seen": "12-30" },
+    { "bot": "intel", "name": "情报", "state": "decide", "summary": "有一条客户跟进要你定", "seen": "12-30" },
+    { "bot": "master-ceo", "name": "总顾问", "state": "decide", "summary": "学院侧有一份意见", "seen": "12-30" },
+    { "bot": "hdj-contract", "name": "合同", "state": "blocked", "summary": "合同页还缺签字", "seen": "12-30" }
+  ],
+  "items": [
+    { "n": 1, "bot": "trade-ceo", "kind": "decide", "title": "报价要不要接", "detail": "对方在等你一句话，今晚前要回。", "due": "12-31", "reply": "先按原方案推进", "owner": "军贸 CEO", "next": "今晚前回对方", "late": 0 },
+    { "n": 2, "bot": "trade-ceo", "kind": "decide", "title": "交期能不能提前", "detail": "客户问能不能提前三天。", "due": "12-28", "reply": "交期先维持原计划", "owner": "军贸 CEO", "next": "先回能不能提前", "late": 2 },
+    { "n": 3, "bot": "grok-bot", "kind": "decide", "title": "明天先看哪一境", "detail": "上午只能排出一段巡看。", "due": "", "reply": "明天先看军贸", "owner": "Grok Bot", "next": "定明天先看哪一境" },
+    { "n": 4, "bot": "intel", "kind": "decide", "title": "这位客户要不要跟", "detail": "对方回了意向，还没约时间。", "due": "01-02", "reply": "先约一个短会", "owner": "情报官", "next": "约一个短会", "late": 0 },
+    { "n": 5, "bot": "prospek-ceo", "kind": "decide", "title": "样机先发哪一版", "detail": "两版都能看，要你定先发哪版。", "due": "12-30", "reply": "先发稳的那一版", "owner": "Prospek CEO", "next": "定先发哪一版" },
+    { "n": 6, "bot": "master-ceo", "kind": "decide", "title": "学院意见要不要采纳", "detail": "总顾问写了一页建议。", "due": "", "reply": "先按顾问意见改一版", "owner": "总顾问", "next": "看那一页建议" },
+    { "n": 7, "bot": "hdj-ceo", "kind": "decide", "title": "空港这周先保哪条线", "detail": "人手只够先保一条。", "due": "12-31", "reply": "先保马来西亚那条线", "owner": "HDJ CEO", "next": "定先保哪条线" },
+    { "n": 8, "bot": "assistant", "kind": "decide", "title": "周五要不要留空", "detail": "下午还有一个空档。", "due": "01-02", "reply": "周五下午先留空", "owner": "助手", "next": "定周五下午" },
+    { "n": 9, "bot": "trader", "kind": "decide", "title": "黄金仓要不要减一点", "detail": "今天波动不大，要你定。", "due": "", "reply": "先不动黄金仓", "owner": "交易员", "next": "定黄金仓动不动" },
+    { "n": 10, "bot": "grok-bot", "kind": "decide", "title": "晚上要不要再汇总一次", "detail": "白天的事还没收齐。", "due": "", "reply": "晚上九点再汇总一次", "owner": "Grok Bot", "next": "定晚上还汇不汇总" },
+    { "n": 11, "bot": "hdj-ceo", "kind": "blocked", "title": "现场回执卡住", "detail": "派工单还没回，需要催一下。", "due": "12-29", "reply": "先催现场回执", "owner": "HDJ CEO", "next": "催现场回执", "late": 1 },
+    { "n": 12, "bot": "hdj-contract", "kind": "blocked", "title": "合同还缺签字页", "detail": "对方说今天补，还没到。", "due": "12-31", "reply": "再问一次签字页", "owner": "合同席", "next": "再问签字页" },
+    { "n": 13, "bot": "assistant", "kind": "done", "title": "日程已排好", "detail": "明天的提醒已经排上。", "due": "", "reply": "收到，按这个日程走", "owner": "助手", "next": "按这个日程走" },
+    { "n": 14, "bot": "prospek-ceo", "kind": "done", "title": "日报已送到", "detail": "今天的指标已经对过。", "due": "", "reply": "日报收到了", "owner": "Prospek CEO", "next": "不用再跟" },
+    { "n": 15, "bot": "intel", "kind": "done", "title": "早报已汇总", "detail": "三条线索已经归到一页。", "due": "", "reply": "早报收到，先放着", "owner": "情报官", "next": "先放着" }
+  ]
+}
