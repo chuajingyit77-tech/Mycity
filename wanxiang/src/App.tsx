@@ -16,9 +16,12 @@ const CAMERA_PRESETS: Array<{ id: CameraPresetId; label: string }> = [
   { id: 'spirit', label: '仙灵特写' },
   { id: 'steam', label: '蒸汽心城' },
   { id: 'detail', label: '贴脸看细节' },
-  { id: 'citadel', label: '军贸要塞' },
-  { id: 'airport', label: 'HDJ 空港' },
-  { id: 'observatory', label: '资本观星台' },
+  { id: 'rune', label: '极光铁炉' },
+  { id: 'runeclose', label: '符文环特写' },
+  { id: 'moonport', label: '广寒月港' },
+  { id: 'moonclose', label: '月宫特写' },
+  { id: 'solar', label: '太阳历城' },
+  { id: 'solarclose', label: '历法盘特写' },
   { id: 'tour', label: '电影环游' },
 ]
 
@@ -29,7 +32,7 @@ const LIGHTS: Array<{ id: LightingId; label: string }> = [
   { id: 'dawn', label: '晨光' },
 ]
 
-const REALM_FILTERS: Array<RealmId | 'all'> = ['all', 'palace', 'academy', 'sanctuary', 'kunlun', 'steam', 'ark', 'citadel', 'airport', 'observatory']
+const REALM_FILTERS: Array<RealmId | 'all'> = ['all', 'palace', 'academy', 'sanctuary', 'kunlun', 'steam', 'ark', 'rune', 'moonport', 'solar']
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -42,7 +45,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [lighting, setLighting] = useState<LightingId>('aurora')
   const [preset, setPreset] = useState<CameraPresetId>('panorama')
-  const [labels, setLabels] = useState(true)
+  const [labels, setLabels] = useState(() => !window.matchMedia('(max-width: 820px)').matches)
   const [follow, setFollow] = useState(false)
   const [drawer, setDrawer] = useState(false)
   const [tab, setTab] = useState<'live' | 'egg' | 'bots'>('live')
@@ -66,6 +69,7 @@ export default function App() {
       onReady: () => {
         setProgress(1)
         setReady(true)
+        if (window.matchMedia('(max-width: 820px)').matches) world.setLabelsVisible(false)
       },
       onError: (message) => setError(message),
       onBots: (next) => setBots(next),
@@ -265,7 +269,7 @@ export default function App() {
             )}
 
             <footer className="drawer-foot">
-              Bot 巡游与动态日志为按岗位编排的自主模拟，已预留实时数据接入。六座原模均按原始高精度网格加载，可近距离查看屋瓦、窗棂、玫瑰窗、穹顶金肋、珊瑚、沉船、方舟金环与星门，昆仑建木、浮岛、桃林和五灵，以及蒸汽心城的发条心脏、钟楼与飞艇港。
+              Bot 巡游与动态日志为按岗位编排的自主模拟，已预留实时数据接入。九境原模均按原始高精度网格加载，可近距离查看屋瓦、窗棂、玫瑰窗、穹顶金肋、珊瑚、沉船、方舟金环与星门，昆仑建木、浮岛、桃林和五灵，蒸汽心城的发条心脏、钟楼与飞艇港，以及极光铁炉的符文环与世界树、广寒月港的广寒宫与地月环、太阳历城的金字塔与历法石盘。
             </footer>
           </div>
         )}

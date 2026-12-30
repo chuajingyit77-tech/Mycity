@@ -75,7 +75,7 @@ export function createAtmosphere(scene: THREE.Scene, mobile: boolean): Atmospher
   }
 
   const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(420, 48, 32),
+    new THREE.SphereGeometry(1800, 48, 32),
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -87,47 +87,17 @@ export function createAtmosphere(scene: THREE.Scene, mobile: boolean): Atmospher
   sky.frustumCulled = false
   scene.add(sky)
 
-  const mountainMat = new THREE.MeshStandardMaterial({
-    color: '#0c141c',
-    roughness: 0.92,
-    metalness: 0.04,
-    flatShading: true,
-  })
-  const snowMat = new THREE.MeshStandardMaterial({
-    color: '#8aa0b0',
-    roughness: 0.7,
-    metalness: 0.02,
-    flatShading: true,
-  })
-  const mountains = new THREE.Group()
-  const count = mobile ? 22 : 34
-  for (let i = 0; i < count; i++) {
-    const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.04
-    const radius = 258 + (i % 5) * 8
-    const height = 28 + (i % 7) * 7
-    const peak = new THREE.Mesh(new THREE.ConeGeometry(16 + (i % 4) * 3, height, 5), mountainMat)
-    peak.position.set(Math.cos(angle) * radius, height * 0.28 - 10, Math.sin(angle) * radius)
-    peak.rotation.y = angle
-    mountains.add(peak)
-    if (i % 2 === 0) {
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(5.5, height * 0.28, 5), snowMat)
-      cap.position.set(peak.position.x, peak.position.y + height * 0.38, peak.position.z)
-      mountains.add(cap)
-    }
-  }
-  scene.add(mountains)
-
   const water = new THREE.Mesh(
-    new THREE.CircleGeometry(340, 96),
+    new THREE.CircleGeometry(920, 96),
     new THREE.MeshStandardMaterial({
-      color: '#02070c',
-      metalness: 0.88,
-      roughness: 0.16,
-      envMapIntensity: 1.1,
+      color: '#06090e',
+      metalness: 0.08,
+      roughness: 0.94,
+      envMapIntensity: 0.25,
     }),
   )
   water.rotation.x = -Math.PI / 2
-  water.position.y = -7.2
+  water.position.y = -1.8
   water.receiveShadow = true
   scene.add(water)
 
@@ -137,9 +107,9 @@ export function createAtmosphere(scene: THREE.Scene, mobile: boolean): Atmospher
   const gold = new THREE.Color('#f0c36a')
   const aqua = new THREE.Color('#7ef0ff')
   for (let i = 0; i < particleCount; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * 240
-    positions[i * 3 + 1] = 2 + Math.random() * 36
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 240
+    positions[i * 3] = (Math.random() - 0.5) * 420
+    positions[i * 3 + 1] = 2 + Math.random() * 48
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 420
     const c = i % 3 === 0 ? aqua : gold
     colors[i * 3] = c.r
     colors[i * 3 + 1] = c.g

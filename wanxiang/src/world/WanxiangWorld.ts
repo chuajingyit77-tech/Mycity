@@ -8,29 +8,29 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import { BOTS, REALM_LABEL, type BotDef, type BotPhase, type RealmId } from '../data/bots'
-import { createAirport, createBrassBeam, createBridge, createCitadel, createKunlunClouds, createObservatory, createSanctuaryBasin, createSpiritBeam, createWarpBeam } from './architecture'
+import { createBrassBeam, createBridge, createSpiritBeam, createWarpBeam } from './architecture'
 import { createAtmosphere, type AtmosphereHandles } from './atmosphere'
 import type { BotRuntime, CameraPose, CameraPresetId, LightingId, LogEntry, WorldEvents } from './types'
 
 const FOOTPRINT = 43
 const REALM_POS: Record<RealmId, THREE.Vector3> = {
   palace: new THREE.Vector3(0, 0, 0),
-  academy: new THREE.Vector3(0, 0, -84),
-  citadel: new THREE.Vector3(-84, 0, 0),
-  airport: new THREE.Vector3(84, 0, 0),
-  observatory: new THREE.Vector3(0, 0, 84),
-  sanctuary: new THREE.Vector3(70, 0, 70),
+  academy: new THREE.Vector3(0, 0, -96),
+  rune: new THREE.Vector3(-132, 0, 6),
+  moonport: new THREE.Vector3(136, 0, -10),
+  solar: new THREE.Vector3(-4, 0, 176),
+  sanctuary: new THREE.Vector3(88, 0, 62),
   ark: new THREE.Vector3(8, 0, -6),
-  kunlun: new THREE.Vector3(-150, 0, -86),
-  steam: new THREE.Vector3(-138, 0, 138),
+  kunlun: new THREE.Vector3(-138, 0, -112),
+  steam: new THREE.Vector3(-132, 0, 128),
 }
 
 const REALM_RADIUS: Record<RealmId, number> = {
   palace: 22,
   academy: 22,
-  citadel: 22,
-  airport: 23,
-  observatory: 20,
+  rune: 28,
+  moonport: 26,
+  solar: 27,
   sanctuary: 23,
   ark: 28,
   kunlun: 11.2,
@@ -40,13 +40,31 @@ const REALM_RADIUS: Record<RealmId, number> = {
 const REALM_COLOR: Record<RealmId, string> = {
   palace: '#f0c36a',
   academy: '#8eb7ff',
-  citadel: '#d7a15a',
-  airport: '#7ef0ff',
-  observatory: '#e7c27a',
+  rune: '#d7c08a',
+  moonport: '#c9d7ea',
+  solar: '#e2c27a',
   sanctuary: '#7af0e0',
   ark: '#9ad7ff',
   kunlun: '#7dffc4',
   steam: '#ffb347',
+}
+
+const REALM_SPAN: Record<'rune' | 'moonport' | 'solar', number> = {
+  rune: 62,
+  moonport: 58,
+  solar: 60,
+}
+
+const REALM_CORE_EXCLUDE: Record<'rune' | 'moonport' | 'solar', string[]> = {
+  rune: ['MountainRing', 'FjordWater'],
+  moonport: ['HaloRing_0', 'HaloRing_1'],
+  solar: ['RainforestCanopy'],
+}
+
+const REALM_HIDE: Record<'rune' | 'moonport' | 'solar', string[]> = {
+  rune: ['FjordWater', 'MountainRing'],
+  moonport: [],
+  solar: [],
 }
 
 const ARK_PATROL = new Set(['hdj-ceo', 'uav', 'trade-ceo', 'system-builder', 'dr-eggbot'])
@@ -132,14 +150,14 @@ const LIGHTING: Record<
     fog: '#102030',
     fogDensity: 0.00072,
     sun: '#ffd7a1',
-    sunIntensity: 1.55,
+    sunIntensity: 1.28,
     hemiSky: '#9ec4ff',
     hemiGround: '#1a140c',
-    hemiIntensity: 0.72,
-    exposure: 0.98,
-    bloom: 0.08,
-    palaceLight: 10.5,
-    sanctuaryLight: 8,
+    hemiIntensity: 0.62,
+    exposure: 0.84,
+    bloom: 0.045,
+    palaceLight: 6.2,
+    sanctuaryLight: 6.4,
   },
   star: {
     top: '#03060d',
@@ -155,10 +173,10 @@ const LIGHTING: Record<
     hemiSky: '#6d82b8',
     hemiGround: '#05070c',
     hemiIntensity: 0.42,
-    exposure: 0.92,
-    bloom: 0.1,
-    palaceLight: 10,
-    sanctuaryLight: 9,
+    exposure: 0.8,
+    bloom: 0.05,
+    palaceLight: 5.6,
+    sanctuaryLight: 6.2,
   },
   dusk: {
     top: '#1a1024',
@@ -174,10 +192,10 @@ const LIGHTING: Record<
     hemiSky: '#ffc2a1',
     hemiGround: '#2a1810',
     hemiIntensity: 0.7,
-    exposure: 1.02,
-    bloom: 0.07,
-    palaceLight: 16,
-    sanctuaryLight: 7,
+    exposure: 0.88,
+    bloom: 0.04,
+    palaceLight: 7.2,
+    sanctuaryLight: 5.6,
   },
   dawn: {
     top: '#8eb7d8',
@@ -189,14 +207,14 @@ const LIGHTING: Record<
     fog: '#d5e2ea',
     fogDensity: 0.00062,
     sun: '#fff1d2',
-    sunIntensity: 2.05,
+    sunIntensity: 1.55,
     hemiSky: '#e7f3ff',
     hemiGround: '#cbb89a',
-    hemiIntensity: 0.95,
-    exposure: 1.12,
-    bloom: 0.05,
-    palaceLight: 8,
-    sanctuaryLight: 8,
+    hemiIntensity: 0.78,
+    exposure: 0.9,
+    bloom: 0.03,
+    palaceLight: 5.2,
+    sanctuaryLight: 5.8,
   },
 }
 
@@ -230,6 +248,48 @@ function polishMaterials(root: THREE.Object3D, envMapIntensity = 1.12) {
       std.needsUpdate = true
     })
   })
+}
+
+function boundsExcludingAny(root: THREE.Object3D, excludeNames: string[]) {
+  const box = new THREE.Box3()
+  root.updateMatrixWorld(true)
+  root.traverse((obj) => {
+    let current: THREE.Object3D | null = obj
+    while (current) {
+      if (excludeNames.includes(current.name)) return
+      current = current.parent
+    }
+    const mesh = obj as THREE.Mesh
+    if (!mesh.isMesh || !mesh.geometry) return
+    mesh.geometry.computeBoundingBox()
+    if (!mesh.geometry.boundingBox) return
+    box.union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld))
+  })
+  return box
+}
+
+function placeUploadedRealm(root: THREE.Group, key: 'rune' | 'moonport' | 'solar') {
+  REALM_HIDE[key].forEach((name) => {
+    const node = root.getObjectByName(name)
+    if (node) node.visible = false
+  })
+  const core = boundsExcludingAny(root, REALM_CORE_EXCLUDE[key])
+  const size = core.getSize(new THREE.Vector3())
+  const scale = REALM_SPAN[key] / Math.max(size.x, size.z, 1)
+  root.scale.setScalar(scale)
+  root.updateMatrixWorld(true)
+  const scaled = boundsExcludingAny(root, REALM_CORE_EXCLUDE[key])
+  const center = scaled.getCenter(new THREE.Vector3())
+  const pos = REALM_POS[key]
+  root.position.x += pos.x - center.x
+  root.position.z += pos.z - center.z
+  root.position.y += -scaled.min.y
+  root.updateMatrixWorld(true)
+  return {
+    box: new THREE.Box3().setFromObject(root),
+    core: boundsExcludingAny(root, REALM_CORE_EXCLUDE[key]),
+    scale,
+  }
 }
 
 function boundsExcluding(root: THREE.Object3D, excludeName: string, prefix = false) {
@@ -367,9 +427,9 @@ export class WanxiangWorld {
   private standY: Record<RealmId, number> = {
     palace: 1.6,
     academy: 1.8,
-    citadel: 1.3,
-    airport: 1.25,
-    observatory: 1.15,
+    rune: 1.45,
+    moonport: 1.35,
+    solar: 1.4,
     sanctuary: 1.2,
     ark: 52,
     kunlun: 24,
@@ -390,10 +450,14 @@ export class WanxiangWorld {
   private tourIndex = 0
   private tourHold = 0
   private presets = new Map<CameraPresetId, CameraPose>()
-  private drones: THREE.Group[] = []
-  private radarSweep: THREE.Object3D | null = null
-  private astrolabe: THREE.Group | null = null
-  private candles: THREE.Group | null = null
+  private runeRings: Array<{ node: THREE.Object3D; axis: THREE.Vector3; baseQuat: THREE.Quaternion; dir: number }> = []
+  private haloRings: Array<{ node: THREE.Object3D; baseQuat: THREE.Quaternion; dir: number }> = []
+  private moonRover: THREE.Object3D | null = null
+  private moonDish: { node: THREE.Object3D; baseQuat: THREE.Quaternion } | null = null
+  private calendarWheel: { node: THREE.Object3D; baseQuat: THREE.Quaternion } | null = null
+  private runeLight: THREE.PointLight
+  private moonLight: THREE.PointLight
+  private solarLight: THREE.PointLight
   private eggRing: THREE.Mesh | null = null
   private logId = 0
   private pointerDown = { x: 0, y: 0, t: 0 }
@@ -415,21 +479,21 @@ export class WanxiangWorld {
       alpha: false,
       powerPreference: this.mobile ? 'default' : 'high-performance',
     })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.mobile ? 1.35 : 2))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.mobile ? 1.6 : 2))
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 0.92
+    this.renderer.toneMappingExposure = 0.8
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
 
-    this.camera = new THREE.PerspectiveCamera(this.mobile ? 68 : 48, 1, 0.05, 2200)
+    this.camera = new THREE.PerspectiveCamera(this.mobile ? 62 : 46, 1, 0.08, 4800)
     this.camera.position.set(118, 72, 128)
 
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.enableDamping = true
     this.controls.dampingFactor = 0.06
     this.controls.minDistance = 0.8
-    this.controls.maxDistance = 680
+    this.controls.maxDistance = 1280
     this.controls.maxPolarAngle = Math.PI * 0.495
     this.controls.screenSpacePanning = true
     this.controls.touches.ONE = THREE.TOUCH.ROTATE
@@ -458,19 +522,19 @@ export class WanxiangWorld {
     this.sun.shadow.mapSize.set(this.mobile ? 1024 : 2048, this.mobile ? 1024 : 2048)
     this.sun.shadow.intensity = this.mobile ? 0.72 : 1
     this.sun.shadow.camera.near = 4
-    this.sun.shadow.camera.far = 560
-    this.sun.shadow.camera.left = -280
-    this.sun.shadow.camera.right = 280
-    this.sun.shadow.camera.top = 280
-    this.sun.shadow.camera.bottom = -280
+    this.sun.shadow.camera.far = 980
+    this.sun.shadow.camera.left = -420
+    this.sun.shadow.camera.right = 420
+    this.sun.shadow.camera.top = 420
+    this.sun.shadow.camera.bottom = -420
     this.sun.shadow.bias = -0.00025
     this.scene.add(this.sun)
 
-    this.palaceLight = new THREE.PointLight('#ffbf6a', 18, 46, 1.6)
+    this.palaceLight = new THREE.PointLight('#ffbf6a', 4.8, 40, 1.9)
     this.palaceLight.position.set(0, 10, 4)
     this.scene.add(this.palaceLight)
     this.sanctuaryLight = new THREE.PointLight('#5fe7ff', 8, 42, 1.5)
-    this.sanctuaryLight.position.set(70, 8, 70)
+    this.sanctuaryLight.position.set(REALM_POS.sanctuary.x, 8, REALM_POS.sanctuary.z)
     this.scene.add(this.sanctuaryLight)
     this.arkLight = new THREE.PointLight('#cfe8ff', 7, 70, 1.45)
     this.arkLight.position.set(REALM_POS.ark.x, ARK_ORBIT_Y + 18, REALM_POS.ark.z)
@@ -481,12 +545,21 @@ export class WanxiangWorld {
     this.steamLight = new THREE.PointLight('#ffb15a', 16, 78, 1.4)
     this.steamLight.position.set(REALM_POS.steam.x, 16, REALM_POS.steam.z)
     this.scene.add(this.steamLight)
+    this.runeLight = new THREE.PointLight('#f0c48a', 7.5, 70, 1.55)
+    this.runeLight.position.set(REALM_POS.rune.x, 16, REALM_POS.rune.z)
+    this.scene.add(this.runeLight)
+    this.moonLight = new THREE.PointLight('#d5e4f6', 6.8, 68, 1.6)
+    this.moonLight.position.set(REALM_POS.moonport.x, 18, REALM_POS.moonport.z)
+    this.scene.add(this.moonLight)
+    this.solarLight = new THREE.PointLight('#ffe2a8', 7.2, 72, 1.55)
+    this.solarLight.position.set(REALM_POS.solar.x, 20, REALM_POS.solar.z)
+    this.scene.add(this.solarLight)
 
     this.atmosphere = createAtmosphere(this.scene, this.mobile)
 
     this.composer = new EffectComposer(this.renderer)
     this.composer.addPass(new RenderPass(this.scene, this.camera))
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), this.mobile ? 0.04 : 0.08, 0.18, 0.94)
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), this.mobile ? 0.028 : 0.045, 0.16, 0.88)
     this.composer.addPass(this.bloom)
     this.composer.addPass(new OutputPass())
 
@@ -506,12 +579,18 @@ export class WanxiangWorld {
       arkLoaded: false,
       kunlunLoaded: false,
       steamLoaded: false,
+      runeLoaded: false,
+      moonportLoaded: false,
+      solarLoaded: false,
       palaceTriangles: 0,
       academyTriangles: 0,
       sanctuaryTriangles: 0,
       arkTriangles: 0,
       kunlunTriangles: 0,
       steamTriangles: 0,
+      runeTriangles: 0,
+      moonportTriangles: 0,
+      solarTriangles: 0,
       minDistance: this.controls.minDistance,
       maxDistance: this.controls.maxDistance,
       cameraNear: this.camera.near,
@@ -539,7 +618,7 @@ export class WanxiangWorld {
         this.snapToPreset(id, detailIndex)
       }
       this.events.onReady()
-      this.pushLog('万象世界已点亮：六座原模接通，昆仑山海浮于西北云侧，蒸汽机械心城坐镇西南。')
+      this.pushLog('万象世界已点亮：九境原模接通，极光铁炉在西，广寒月港在东，太阳历城坐镇南方。')
       this.loop()
     } catch (error) {
       const message = error instanceof Error ? error.message : '模型加载失败'
@@ -645,14 +724,17 @@ export class WanxiangWorld {
       { key: 'ark', url: './assets/starship-ark.glb', label: '星环方舟' },
       { key: 'kunlun', url: './assets/kunlun-sanctuary.glb', label: '昆仑山海' },
       { key: 'steam', url: './assets/steam-heart-city.glb', label: '蒸汽机械心城' },
+      { key: 'rune', url: './assets/rune-sanctuary.glb', label: '极光铁炉' },
+      { key: 'moonport', url: './assets/moonport.glb', label: '广寒月港' },
+      { key: 'solar', url: './assets/solar-city.glb', label: '玛雅太阳历城' },
     ]
     let done = 0
-    this.events.onProgress(0.06, '正在并行载入六座原模')
+    this.events.onProgress(0.06, '正在并行载入九境原模')
     const loaded = await Promise.all(
       jobs.map(async (job) => {
         const gltf = await loader.loadAsync(job.url)
         done += 1
-        this.events.onProgress(0.08 + done * 0.13, `${job.label}已下载 ${done}/6`)
+        this.events.onProgress(0.08 + done * 0.085, `${job.label}已下载 ${done}/9`)
         return { job, gltf }
       }),
     )
@@ -661,7 +743,10 @@ export class WanxiangWorld {
     for (const { job, gltf } of loaded) {
       const root = gltf.scene
       root.name = job.key
-      polishMaterials(root, job.key === 'ark' ? 0.42 : job.key === 'kunlun' ? 1.02 : job.key === 'steam' ? 1.08 : 1.12)
+      polishMaterials(
+        root,
+        job.key === 'ark' ? 0.42 : job.key === 'palace' ? 0.92 : job.key === 'rune' ? 0.96 : job.key === 'moonport' ? 0.88 : job.key === 'solar' ? 0.94 : job.key === 'kunlun' ? 1.02 : job.key === 'steam' ? 1.02 : 1.04,
+      )
       if (job.key === 'academy') {
         root.traverse((obj) => {
           if (obj.name === 'SeasonAutumn' || obj.name === 'SeasonSpring' || obj.name === 'SeasonWinter') {
@@ -692,6 +777,14 @@ export class WanxiangWorld {
         placed = { box: steamPlaced.box, scale: steamPlaced.scale }
         this.standY.steam = steamPlaced.standY
         this.steamLight.position.set(REALM_POS.steam.x, steamPlaced.standY + 14, REALM_POS.steam.z)
+      } else if (job.key === 'rune' || job.key === 'moonport' || job.key === 'solar') {
+        const realmPlaced = placeUploadedRealm(root, job.key)
+        placed = { box: realmPlaced.box, scale: realmPlaced.scale }
+        this.standY[job.key] = realmPlaced.core.min.y + 1.35
+        if (job.key === 'rune') this.runeLight.position.set(REALM_POS.rune.x, this.standY.rune + 14, REALM_POS.rune.z)
+        if (job.key === 'moonport') this.moonLight.position.set(REALM_POS.moonport.x, this.standY.moonport + 16, REALM_POS.moonport.z)
+        if (job.key === 'solar') this.solarLight.position.set(REALM_POS.solar.x, this.standY.solar + 18, REALM_POS.solar.z)
+        this.bindRealmMotion(job.key, root)
       } else {
         const sink = job.key === 'sanctuary' ? 1.55 : 0
         placed = placeModel(root, REALM_POS[job.key as RealmId].x, REALM_POS[job.key as RealmId].z, sink)
@@ -708,7 +801,12 @@ export class WanxiangWorld {
     const ark = this.models.get('ark')
     const kunlun = this.models.get('kunlun')
     const steam = this.models.get('steam')
-    if (!palace || !academy || !sanctuary || !ark || !kunlun || !steam) throw new Error('六座原模未能全部载入')
+    const rune = this.models.get('rune')
+    const moonport = this.models.get('moonport')
+    const solar = this.models.get('solar')
+    if (!palace || !academy || !sanctuary || !ark || !kunlun || !steam || !rune || !moonport || !solar) {
+      throw new Error('九境原模未能全部载入')
+    }
 
     this.standY.palace = palace.box.min.y + 1.55
     this.standY.academy = academy.box.min.y + 1.7
@@ -721,62 +819,73 @@ export class WanxiangWorld {
       window.__WANXIANG__.arkLoaded = true
       window.__WANXIANG__.kunlunLoaded = true
       window.__WANXIANG__.steamLoaded = true
+      window.__WANXIANG__.runeLoaded = true
+      window.__WANXIANG__.moonportLoaded = true
+      window.__WANXIANG__.solarLoaded = true
       window.__WANXIANG__.palaceTriangles = palace.triangles
       window.__WANXIANG__.academyTriangles = academy.triangles
       window.__WANXIANG__.sanctuaryTriangles = sanctuary.triangles
       window.__WANXIANG__.arkTriangles = ark.triangles
       window.__WANXIANG__.kunlunTriangles = kunlun.triangles
       window.__WANXIANG__.steamTriangles = steam.triangles
+      window.__WANXIANG__.runeTriangles = rune.triangles
+      window.__WANXIANG__.moonportTriangles = moonport.triangles
+      window.__WANXIANG__.solarTriangles = solar.triangles
+    }
+  }
+
+  private bindRealmMotion(key: 'rune' | 'moonport' | 'solar', root: THREE.Group) {
+    if (key === 'rune') {
+      for (const name of ['RuneRing_0', 'RuneRing_1']) {
+        const node = root.getObjectByName(name)
+        if (!node) continue
+        const axis = node.userData.spinAxis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1)
+        this.runeRings.push({
+          node,
+          axis,
+          baseQuat: node.quaternion.clone(),
+          dir: node.userData.spinAxis === 'y' ? -1 : 1,
+        })
+      }
+    }
+    if (key === 'moonport') {
+      for (const name of ['HaloRing_0', 'HaloRing_1']) {
+        const node = root.getObjectByName(name)
+        if (!node) continue
+        this.haloRings.push({ node, baseQuat: node.quaternion.clone(), dir: Number(node.userData.dir) || 1 })
+      }
+      this.moonRover = root.getObjectByName('MoonRover') ?? null
+      root.traverse((node) => {
+        if (node.userData.animRole === 'zhimengDish') this.moonDish = { node, baseQuat: node.quaternion.clone() }
+      })
+    }
+    if (key === 'solar') {
+      const wheel = root.getObjectByName('CalendarWheel')
+      if (wheel) this.calendarWheel = { node: wheel, baseQuat: wheel.quaternion.clone() }
     }
   }
 
   private buildRealms() {
-    const citadel = createCitadel()
-    citadel.position.copy(REALM_POS.citadel)
-    this.scene.add(citadel)
-    this.radarSweep = citadel.getObjectByName('radarSweep') ?? null
-
-    const airport = createAirport()
-    airport.group.position.copy(REALM_POS.airport)
-    this.scene.add(airport.group)
-    this.drones = airport.drones
-
-    const observatory = createObservatory()
-    observatory.group.position.copy(REALM_POS.observatory)
-    this.scene.add(observatory.group)
-    this.astrolabe = observatory.astrolabe
-    this.candles = observatory.candles
-
-    this.scene.add(createSanctuaryBasin(REALM_POS.sanctuary))
-    this.scene.add(createKunlunClouds(REALM_POS.kunlun, KUNLUN_BASE_Y - 1.4))
     this.events.onProgress(0.94, '正在架设星桥、晶桥、玉桥与黄铜桥')
   }
 
   private buildBridges() {
     const goldLinks: Array<[RealmId, RealmId, boolean]> = [
       ['palace', 'academy', true],
-      ['palace', 'citadel', false],
-      ['palace', 'airport', false],
-      ['palace', 'observatory', false],
+      ['palace', 'rune', false],
+      ['palace', 'moonport', false],
+      ['palace', 'solar', false],
     ]
-    const crystalLinks: Array<[RealmId, RealmId]> = [
-      ['palace', 'sanctuary'],
-      ['academy', 'sanctuary'],
-      ['citadel', 'sanctuary'],
-      ['airport', 'sanctuary'],
-      ['observatory', 'sanctuary'],
-    ]
-
     goldLinks.forEach(([a, b, ornate]) => this.addBridge(a, b, 'gold', ornate))
-    crystalLinks.forEach(([a, b]) => this.addBridge(a, b, 'crystal', false))
+    this.addBridge('palace', 'sanctuary', 'crystal', false)
     this.addBridge('palace', 'kunlun', 'jade', true)
-    this.addBridge('academy', 'kunlun', 'jade', true)
+    this.addBridge('academy', 'kunlun', 'jade', false)
     this.addBridge('palace', 'steam', 'brass', true)
     const steamFromSanctuary = this.gatePoint('sanctuary', 'steam')
     const sanctuaryFromSteam = this.gatePoint('steam', 'sanctuary')
-    const steamVia = new THREE.Vector3(-28, Math.max(steamFromSanctuary.y, sanctuaryFromSteam.y) + 7.5, 176)
-    this.addBridge('sanctuary', 'steam', 'brass', true, steamVia)
-    ;(['palace', 'airport', 'citadel'] as RealmId[]).forEach((realm) => this.addWarpBeam(realm))
+    const steamVia = new THREE.Vector3(-18, Math.max(steamFromSanctuary.y, sanctuaryFromSteam.y) + 6.2, 168)
+    this.addBridge('sanctuary', 'steam', 'brass', false, steamVia)
+    ;(['palace', 'moonport', 'rune'] as RealmId[]).forEach((realm) => this.addWarpBeam(realm))
     this.addSpiritBeam('kunlun', 'ark')
     this.addBrassBeam('steam', 'ark')
   }
@@ -848,7 +957,7 @@ export class WanxiangWorld {
         new THREE.MeshStandardMaterial({
           color,
           emissive: color,
-          emissiveIntensity: 1.35,
+          emissiveIntensity: 0.72,
           metalness: 0.35,
           roughness: 0.22,
         }),
@@ -875,20 +984,22 @@ export class WanxiangWorld {
         }),
       )
       orbitRing.position.y = 0.7
+      orbitRing.visible = !this.mobile
       group.add(orbitRing)
 
       const aura = new THREE.Mesh(
-        new THREE.SphereGeometry(0.92, 16, 16),
+        new THREE.SphereGeometry(0.62, 16, 16),
         new THREE.MeshBasicMaterial({
           color,
           transparent: true,
-          opacity: 0.22,
+          opacity: 0.12,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         }),
       )
       aura.position.y = 0.72
       aura.userData.noFocus = true
+      aura.visible = !this.mobile
       group.add(aura)
 
       const hit = new THREE.Mesh(
@@ -961,7 +1072,7 @@ export class WanxiangWorld {
     }
 
     this.emitBots()
-    this.events.onEggbot(REALM_LABEL.palace, '准备巡检地面诸境、星环方舟、昆仑山海与蒸汽机械心城')
+    this.events.onEggbot(REALM_LABEL.palace, '准备巡检九境与星环方舟')
   }
 
   private buildSlots(): Record<RealmId, THREE.Vector3[]> {
@@ -982,9 +1093,9 @@ export class WanxiangWorld {
     return {
       palace: make('palace', 9, 12.5),
       academy: make('academy', 8, 13),
-      citadel: make('citadel', 8, 11),
-      airport: make('airport', 9, 12),
-      observatory: make('observatory', 6, 10),
+      rune: make('rune', 8, 14),
+      moonport: make('moonport', 9, 13),
+      solar: make('solar', 6, 12),
       sanctuary: make('sanctuary', 8, 12),
       ark: make('ark', 8, 9),
       kunlun: make('kunlun', 8, 6.4),
@@ -999,7 +1110,10 @@ export class WanxiangWorld {
     const ark = this.models.get('ark')
     const kunlun = this.models.get('kunlun')
     const steam = this.models.get('steam')
-    if (!palace || !academy || !sanctuary || !ark || !kunlun || !steam) return
+    const rune = this.models.get('rune')
+    const moonport = this.models.get('moonport')
+    const solar = this.models.get('solar')
+    if (!palace || !academy || !sanctuary || !ark || !kunlun || !steam || !rune || !moonport || !solar) return
 
     const palaceCenter = palace.box.getCenter(new THREE.Vector3())
     const academyCenter = academy.box.getCenter(new THREE.Vector3())
@@ -1016,12 +1130,12 @@ export class WanxiangWorld {
 
     this.presets.set('panorama', this.mobile
       ? {
-          position: [268, 176, 286],
-          target: [-32, 10, 14],
+          position: [24, 318, 512],
+          target: [-4, 8, 20],
         }
       : {
-          position: [252, 198, 268],
-          target: [-28, 16, 10],
+          position: [230, 250, 390],
+          target: [-4, 10, 18],
         })
     this.presets.set('palace', {
       position: [palaceCenter.x + 11, palace.box.max.y + 7, palaceCenter.z + 16],
@@ -1035,17 +1149,33 @@ export class WanxiangWorld {
       position: [rose.x + 1.2, rose.y + 1.4, rose.z + 8.5],
       target: [rose.x, rose.y, rose.z],
     })
-    this.presets.set('citadel', {
-      position: [REALM_POS.citadel.x - 22, 16, REALM_POS.citadel.z + 20],
-      target: [REALM_POS.citadel.x, 4, REALM_POS.citadel.z],
+    const frameRealm = (model: LoadedModel, lift: number, reach: number): CameraPose => {
+      const center = model.box.getCenter(new THREE.Vector3())
+      return {
+        position: [center.x + reach * 0.72, model.box.max.y + lift, center.z + reach],
+        target: [center.x, center.y + 1.2, center.z],
+      }
+    }
+    this.presets.set('rune', frameRealm(rune, this.mobile ? 16 : 12, this.mobile ? 34 : 28))
+    this.presets.set('moonport', frameRealm(moonport, this.mobile ? 18 : 14, this.mobile ? 36 : 30))
+    this.presets.set('solar', frameRealm(solar, this.mobile ? 16 : 12, this.mobile ? 34 : 28))
+    const runeRing = rune.root.getObjectByName('RuneRing_0')
+    const runeFocus = runeRing ? new THREE.Box3().setFromObject(runeRing).getCenter(new THREE.Vector3()) : rune.box.getCenter(new THREE.Vector3())
+    this.presets.set('runeclose', {
+      position: [runeFocus.x + 16, runeFocus.y + 8, runeFocus.z + 20],
+      target: [runeFocus.x, runeFocus.y - 1, runeFocus.z],
     })
-    this.presets.set('airport', {
-      position: [REALM_POS.airport.x + 22, 15, REALM_POS.airport.z + 20],
-      target: [REALM_POS.airport.x, 3, REALM_POS.airport.z],
+    const palaceMoon = moonport.root.getObjectByName('GuanghanPalace')
+    const moonFocus = palaceMoon ? new THREE.Box3().setFromObject(palaceMoon).getCenter(new THREE.Vector3()) : moonport.box.getCenter(new THREE.Vector3())
+    this.presets.set('moonclose', {
+      position: [moonFocus.x + 9.5, moonFocus.y + 5.2, moonFocus.z + 12],
+      target: [moonFocus.x, moonFocus.y + 0.4, moonFocus.z],
     })
-    this.presets.set('observatory', {
-      position: [REALM_POS.observatory.x + 16, 14, REALM_POS.observatory.z + 22],
-      target: [REALM_POS.observatory.x, 3.5, REALM_POS.observatory.z],
+    const calendar = solar.root.getObjectByName('CalendarWheel')
+    const solarFocus = calendar ? new THREE.Box3().setFromObject(calendar).getCenter(new THREE.Vector3()) : solar.box.getCenter(new THREE.Vector3())
+    this.presets.set('solarclose', {
+      position: [solarFocus.x + 5.8, solarFocus.y + 2.6, solarFocus.z + 7.6],
+      target: [solarFocus.x, solarFocus.y, solarFocus.z],
     })
     this.presets.set('sanctuary', {
       position: [sanctuaryCenter.x + 12, sanctuary.box.max.y + 8, sanctuaryCenter.z + 16],
@@ -1194,7 +1324,7 @@ export class WanxiangWorld {
   }
 
   private startTourLeg() {
-    const order: CameraPresetId[] = ['panorama', 'palace', 'rose', 'academy', 'sanctuary', 'kunlun', 'spirit', 'steam', 'ark', 'bridge', 'detail', 'airport', 'observatory', 'citadel']
+    const order: CameraPresetId[] = ['panorama', 'palace', 'rose', 'academy', 'sanctuary', 'kunlun', 'spirit', 'steam', 'ark', 'bridge', 'detail', 'rune', 'runeclose', 'moonport', 'moonclose', 'solar', 'solarclose']
     const id = order[this.tourIndex % order.length]
     const pose = this.presets.get(id)
     if (pose) this.flyTo(pose)
@@ -1260,17 +1390,7 @@ export class WanxiangWorld {
     academy?.root.getObjectByName('ArcaneAstrolabe')?.rotateY(dt * 0.35)
     this.animateSteam(dt, time)
     this.arkLight.position.set(REALM_POS.ark.x + 6, ARK_ORBIT_Y + 22, REALM_POS.ark.z + 10)
-    if (this.radarSweep) this.radarSweep.rotation.z = time * 1.4
-    if (this.astrolabe) {
-      this.astrolabe.rotation.y = time * 0.35
-      this.astrolabe.rotation.x = Math.sin(time * 0.4) * 0.15
-    }
-    if (this.candles) this.candles.rotation.y = time * 0.12
-    this.drones.forEach((drone, i) => {
-      const a = time * 0.55 + (i / this.drones.length) * Math.PI * 2
-      drone.position.set(Math.cos(a) * (8 + (i % 3)), 7.5 + Math.sin(time * 1.4 + i) * 0.4, Math.sin(a) * (8 + (i % 3)))
-      drone.rotation.y = -a
-    })
+    this.animateUploadedRealms(time)
     if (this.eggRing) {
       const pulse = 1 + Math.sin(time * 3.2) * 0.12
       this.eggRing.scale.setScalar(pulse)
@@ -1284,6 +1404,28 @@ export class WanxiangWorld {
     if (this.ready && time - this.lastBotEmit > 0.25) {
       this.lastBotEmit = time
       this.emitBots()
+    }
+  }
+
+  private animateUploadedRealms(time: number) {
+    const phase = (time % 24) / 24 * Math.PI * 2
+    const spin = new THREE.Quaternion()
+    this.runeRings.forEach((ring) => {
+      spin.setFromAxisAngle(ring.axis, ring.dir * phase)
+      ring.node.quaternion.copy(ring.baseQuat).multiply(spin)
+    })
+    this.haloRings.forEach((ring, index) => {
+      spin.setFromAxisAngle(new THREE.Vector3(0, 0, 1), ring.dir * phase * (index === 0 ? 1 : 2))
+      ring.node.quaternion.copy(ring.baseQuat).multiply(spin)
+    })
+    if (this.moonRover) this.moonRover.rotation.y = -phase
+    if (this.moonDish) {
+      spin.setFromAxisAngle(new THREE.Vector3(0, 0, 1), phase * 2)
+      this.moonDish.node.quaternion.copy(this.moonDish.baseQuat).multiply(spin)
+    }
+    if (this.calendarWheel) {
+      spin.setFromAxisAngle(new THREE.Vector3(0, 1, 0), phase)
+      this.calendarWheel.node.quaternion.copy(this.calendarWheel.baseQuat).multiply(spin)
     }
   }
 
@@ -1371,7 +1513,7 @@ export class WanxiangWorld {
     if (bot.timer > 0) return
 
     if (bot.def.id === 'dr-eggbot') {
-      const order: RealmId[] = ['palace', 'academy', 'kunlun', 'steam', 'sanctuary', 'ark', 'airport', 'observatory', 'citadel']
+      const order: RealmId[] = ['palace', 'academy', 'kunlun', 'steam', 'sanctuary', 'ark', 'moonport', 'solar', 'rune']
       const next = order[(order.indexOf(bot.visiting) + 1) % order.length]
       this.sendBot(bot, next, '跨桥巡检')
       return
@@ -1392,7 +1534,7 @@ export class WanxiangWorld {
   }
 
   private pickDestination(bot: BotActor): RealmId {
-    const realms: RealmId[] = ['palace', 'academy', 'citadel', 'airport', 'observatory', 'sanctuary', 'ark', 'kunlun', 'steam']
+    const realms: RealmId[] = ['palace', 'academy', 'rune', 'moonport', 'solar', 'sanctuary', 'ark', 'kunlun', 'steam']
     if (bot.def.id === 'intel' || bot.def.id === 'trader') {
       if (bot.visiting !== 'sanctuary' && Math.random() < 0.7) return 'sanctuary'
     }
@@ -1482,9 +1624,9 @@ export class WanxiangWorld {
 
   private makeComets(color: THREE.Color) {
     const comets: THREE.Mesh[] = []
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 4; i++) {
       const bead = new THREE.Mesh(
-        new THREE.SphereGeometry(0.26, 10, 10),
+        new THREE.SphereGeometry(0.16, 10, 10),
         new THREE.MeshBasicMaterial({
           color: i === 0 ? '#fff6d8' : color,
           transparent: true,
@@ -1543,7 +1685,7 @@ export class WanxiangWorld {
       if (side.lengthSq() < 1e-5) side.set(1, 0, 0)
       const fade = i / (segments - 1)
       const viewDist = cam.distanceTo(src)
-      const width = THREE.MathUtils.clamp(viewDist * 0.018, 0.58, 3.4) * (0.55 + fade * 0.7)
+      const width = THREE.MathUtils.clamp(viewDist * 0.012, 0.28, 1.55) * (0.42 + fade * 0.5)
       side.normalize().multiplyScalar(width)
       positions.setXYZ(i * 2, src.x + side.x, src.y + 0.08, src.z + side.z)
       positions.setXYZ(i * 2 + 1, src.x - side.x, src.y + 0.08, src.z - side.z)
@@ -1565,7 +1707,7 @@ export class WanxiangWorld {
     const pulse = 1 + Math.sin(time * 4.2 + index) * (working ? 0.16 : 0.08)
     bot.aura.scale.setScalar(pulse)
     const auraMat = bot.aura.material as THREE.MeshBasicMaterial
-    auraMat.opacity = working ? 0.36 : 0.22
+    auraMat.opacity = working ? 0.2 : 0.1
   }
 
   private maybeFlareGate(bot: BotActor, dt: number) {
@@ -1682,7 +1824,7 @@ export class WanxiangWorld {
     const width = parent?.clientWidth || window.innerWidth
     const height = parent?.clientHeight || window.innerHeight
     this.camera.aspect = width / Math.max(height, 1)
-    this.camera.fov = this.camera.aspect < 0.78 ? 64 : this.mobile ? 58 : 48
+    this.camera.fov = this.camera.aspect < 0.78 ? 68 : this.mobile ? 56 : 46
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(width, height, false)
     this.composer.setSize(width, height)

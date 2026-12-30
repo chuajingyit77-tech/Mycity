@@ -1,4 +1,4 @@
-export type RealmId = 'palace' | 'academy' | 'citadel' | 'airport' | 'observatory' | 'sanctuary' | 'ark' | 'kunlun' | 'steam'
+export type RealmId = 'palace' | 'academy' | 'rune' | 'moonport' | 'solar' | 'sanctuary' | 'ark' | 'kunlun' | 'steam'
 
 export type BotPhase = '驻殿值守' | '跨桥巡检' | '跨殿协作' | '回殿汇报'
 
@@ -13,9 +13,9 @@ export interface BotDef {
 export const REALM_LABEL: Record<RealmId, string> = {
   palace: '千相宫',
   academy: '星辉魔法学院',
-  citadel: '军贸作战要塞',
-  airport: 'HDJ 无人机空港',
-  observatory: '资本投研观星台',
+  rune: '极光铁炉',
+  moonport: '广寒月港',
+  solar: '玛雅太阳历城',
   sanctuary: '深海水晶宫',
   ark: '星环方舟',
   kunlun: '昆仑山海',
@@ -39,24 +39,24 @@ export const BOTS: BotDef[] = [
   { id: 'prospek-pm', name: 'Prospek 工程项目经理', role: '基建与数据中心', realm: 'academy', duty: '跟进基建进度，并巡访蒸汽机械心城核对齿轮工坊与环形轨道交付' },
   { id: 'prospek-design', name: 'Prospek 产品设计', role: '油棕收果机与火宝样机', realm: 'academy', duty: '复核油棕收果机与火宝样机，并前往蒸汽机械心城对照发条心脏与样机节点' },
 
-  { id: 'trade-ceo', name: '军贸 CEO', role: '军贸业务总负责', realm: 'citadel', duty: '坐镇要塞，并经星门登上星环方舟审阅作战节奏' },
-  { id: 'trade-tech', name: '军贸 技术助手', role: '技术支持', realm: 'citadel', duty: '巡检技术资料，标注待复核的参数页' },
-  { id: 'trade-docs', name: '军贸 文件助手', role: '文件整理', realm: 'citadel', duty: '归档往来文件，核对版本与密级标记' },
-  { id: 'trade-translate', name: '军贸 翻译校对', role: '翻译校对', realm: 'citadel', duty: '校对双语稿件，回传修订意见' },
-  { id: 'trade-design', name: '军贸 设计美工', role: '设计美工', realm: 'citadel', duty: '整理视觉物料，检查展板与图册一致性' },
-  { id: 'trade-qa', name: '军贸 测试存档助手', role: '测试与存档', realm: 'citadel', duty: '执行测试记录，把结果写入存档柜' },
+  { id: 'trade-ceo', name: '军贸 CEO', role: '军贸业务总负责', realm: 'rune', duty: '坐镇极光铁炉，并经星门登上星环方舟审阅协作节奏' },
+  { id: 'trade-tech', name: '军贸 技术助手', role: '技术支持', realm: 'rune', duty: '巡检技术资料，标注待复核的参数页' },
+  { id: 'trade-docs', name: '军贸 文件助手', role: '文件整理', realm: 'rune', duty: '归档往来文件，核对版本与密级标记' },
+  { id: 'trade-translate', name: '军贸 翻译校对', role: '翻译校对', realm: 'rune', duty: '校对双语稿件，回传修订意见' },
+  { id: 'trade-design', name: '军贸 设计美工', role: '设计美工', realm: 'rune', duty: '整理视觉物料，检查展板与图册一致性' },
+  { id: 'trade-qa', name: '军贸 测试存档助手', role: '测试与存档', realm: 'rune', duty: '执行测试记录，把结果写入存档柜' },
 
-  { id: 'hdj-ceo', name: 'HDJ 团队 CEO', role: 'HDJ 团队总负责', realm: 'airport', duty: '调度空港席位，并升空巡视星环方舟的轨道指挥' },
-  { id: 'hdj-my', name: 'HDJ Malaysia', role: '马来西亚事务', realm: 'airport', duty: '跟进马来西亚项目窗口与本地协同' },
-  { id: 'hdj-agri', name: 'HDJ 农业与市政项目', role: '农业与市政', realm: 'airport', duty: '核对农业与市政航线任务单' },
-  { id: 'hdj-product', name: 'HDJ 产品与制造', role: '产品与制造', realm: 'airport', duty: '巡看机库与制造节点，并前往蒸汽机械心城核对蒸汽锻炉与样机状态' },
-  { id: 'hdj-market', name: 'HDJ 市场与设计', role: '市场与设计', realm: 'airport', duty: '更新市场物料，检查空港视觉识别' },
-  { id: 'hdj-contract', name: 'HDJ 客户与合同', role: '客户与合同', realm: 'airport', duty: '跟进客户节点，核对合同里程碑' },
-  { id: 'hdj-dispatch', name: 'HDJ 派工跟进', role: '派工跟进', realm: 'airport', duty: '追踪派工单，确认现场回执' },
-  { id: 'hdj-qa', name: 'HDJ 测试与存档', role: '测试与存档', realm: 'airport', duty: '记录试飞与测试结果并归档' },
-  { id: 'uav', name: 'UAV', role: '无人机任务席', realm: 'airport', duty: '值守无人机任务席，并沿跃迁光桥巡航星环方舟' },
+  { id: 'hdj-ceo', name: 'HDJ 团队 CEO', role: 'HDJ 团队总负责', realm: 'moonport', duty: '调度月港席位，并升空巡视星环方舟的轨道指挥' },
+  { id: 'hdj-my', name: 'HDJ Malaysia', role: '马来西亚事务', realm: 'moonport', duty: '跟进马来西亚项目窗口与本地协同' },
+  { id: 'hdj-agri', name: 'HDJ 农业与市政项目', role: '农业与市政', realm: 'moonport', duty: '核对农业与市政任务单' },
+  { id: 'hdj-product', name: 'HDJ 产品与制造', role: '产品与制造', realm: 'moonport', duty: '巡看月港制造节点，并前往蒸汽机械心城核对蒸汽锻炉与样机状态' },
+  { id: 'hdj-market', name: 'HDJ 市场与设计', role: '市场与设计', realm: 'moonport', duty: '更新市场物料，检查广寒月港视觉识别' },
+  { id: 'hdj-contract', name: 'HDJ 客户与合同', role: '客户与合同', realm: 'moonport', duty: '跟进客户节点，核对合同里程碑' },
+  { id: 'hdj-dispatch', name: 'HDJ 派工跟进', role: '派工跟进', realm: 'moonport', duty: '追踪派工单，确认现场回执' },
+  { id: 'hdj-qa', name: 'HDJ 测试与存档', role: '测试与存档', realm: 'moonport', duty: '记录测试结果并归档' },
+  { id: 'uav', name: 'UAV', role: '巡航任务席', realm: 'moonport', duty: '值守巡航任务席，并沿跃迁光桥巡航星环方舟' },
 
-  { id: 'trader', name: '交易员 财务和投资', role: '美股/ETF/加密/黄金/外汇', realm: 'observatory', duty: '值守观星台，并巡访深海水晶宫复核黄金与风险敞口' },
+  { id: 'trader', name: '交易员 财务和投资', role: '美股/ETF/加密/黄金/外汇', realm: 'solar', duty: '值守太阳历城，并巡访深海水晶宫复核黄金与风险敞口' },
 ]
 
 export const EGG_PROPOSALS = [
@@ -68,7 +68,7 @@ export const EGG_PROPOSALS = [
   },
   {
     title: '法务合同初审 Bot',
-    realm: '军贸作战要塞 / HDJ 空港',
+    realm: '极光铁炉 / 广寒月港',
     gap: '合同与客户节点分散在军贸文件席和 HDJ 合同席，缺少统一初审。',
     proposal: '增设合同初审席，先核对条款、里程碑与缺页，再交回对应 CEO 席确认。',
   },
@@ -80,8 +80,8 @@ export const EGG_PROPOSALS = [
   },
   {
     title: '跨群总调度同步器',
-    realm: '五境中轴',
-    gap: '五境 Bot 各自值守，跨群进度仍靠人工追问，回殿汇报容易滞后。',
+    realm: '九境中轴',
+    gap: '各境 Bot 各自值守，跨群进度仍靠人工追问，回殿汇报容易滞后。',
     proposal: '增设跨群调度席，汇总各桥巡检状态，定时把阻塞项同步给 Grok Bot。',
   },
 ]

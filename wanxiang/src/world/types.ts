@@ -6,9 +6,12 @@ export type CameraPresetId =
   | 'palace'
   | 'academy'
   | 'rose'
-  | 'citadel'
-  | 'airport'
-  | 'observatory'
+  | 'rune'
+  | 'moonport'
+  | 'solar'
+  | 'runeclose'
+  | 'moonclose'
+  | 'solarclose'
   | 'sanctuary'
   | 'ark'
   | 'bridge'
@@ -62,12 +65,18 @@ declare global {
       arkLoaded: boolean
       kunlunLoaded: boolean
       steamLoaded: boolean
+      runeLoaded: boolean
+      moonportLoaded: boolean
+      solarLoaded: boolean
       palaceTriangles: number
       academyTriangles: number
       sanctuaryTriangles: number
       arkTriangles: number
       kunlunTriangles: number
       steamTriangles: number
+      runeTriangles: number
+      moonportTriangles: number
+      solarTriangles: number
       minDistance: number
       maxDistance: number
       cameraNear: number

@@ -176,9 +176,9 @@ button {
   border: 1px solid rgba(240, 195, 106, 0.28);
   border-radius: 999px;
   background: rgba(8, 10, 16, 0.72);
-  padding: 8px 11px;
-  font-size: 13px;
-  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 12px;
+  min-height: 34px;
   backdrop-filter: blur(12px);
 }
 
@@ -200,7 +200,7 @@ button {
 .zoom-hint {
   left: 12px;
   right: 12px;
-  bottom: calc(62px + env(safe-area-inset-bottom));
+  bottom: calc(112px + env(safe-area-inset-bottom));
   margin: 0;
   max-width: none;
   color: rgba(246, 239, 226, 0.78);
@@ -212,7 +212,7 @@ button {
 .drawer {
   left: 10px;
   right: 10px;
-  bottom: calc(10px + env(safe-area-inset-bottom));
+  bottom: calc(62px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
