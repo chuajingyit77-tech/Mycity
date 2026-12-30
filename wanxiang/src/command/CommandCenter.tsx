@@ -223,14 +223,13 @@ export function CommandCenter({
 
           {SECTIONS.map((section) => {
             const rows = visibleItems(section.kind)
-            if ((focusBotId || focusRealmLabel) && rows.length === 0) return null
+            if (rows.length === 0) return null
             return (
               <section key={section.kind} className={`command-section kind-${section.kind}`}>
                 <h2>
                   <span>{section.title}</span>
                   <em>{rows.length}</em>
                 </h2>
-                {rows.length === 0 && <p className="command-quiet">这一栏现在是空的。</p>}
                 {rows.map((item) => {
                   const team = teamLine(snapshot, item.bot)
                   const realm = BOT_REALM.get(item.bot)

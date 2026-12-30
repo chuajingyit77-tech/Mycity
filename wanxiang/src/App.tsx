@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CommandCenter } from './command/CommandCenter'
 import { BOTS, EGG_PROPOSALS, REALM_LABEL, type RealmId } from './data/bots'
 import { decodeSnapshotPayload, readFragmentPayload, SnapshotDecodeError } from './snapshot/decode'
-import { clearStoredPayload, loadStoredPayload, saveStoredPayload } from './snapshot/storage'
+import { decryptSnapshotWithKey, readFragmentKey } from './snapshot/decrypt'
+import { clearStoredPayload, loadStoredKey, loadStoredPayload, saveStoredKey, saveStoredPayload } from './snapshot/storage'
 import { STATE_LABEL, STATE_RANK, type SnapshotItem, type StatusSnapshot, type TeamState } from './snapshot/types'
 import type { BotRuntime, CameraPresetId, CommandView, LightingId, LogEntry } from './world/types'
 import { WanxiangWorld } from './world/WanxiangWorld'
@@ -84,7 +85,7 @@ export default function App() {
 
   const [snapshot, setSnapshot] = useState<StatusSnapshot | null>(null)
   const [snapshotError, setSnapshotError] = useState<string | null>(null)
-  const [snapshotLoading, setSnapshotLoading] = useState(() => Boolean(readFragmentPayload() || loadStoredPayload()))
+  const [snapshotLoading, setSnapshotLoading] = useState(() => Boolean(readFragmentPayload() || readFragmentKey() || loadStoredPayload() || loadStoredKey()))
   const [commandOpen, setCommandOpen] = useState(true)
   const [focusBotId, setFocusBotId] = useState<string | null>(null)
   const [focusRealm, setFocusRealm] = useState<RealmId | null>(null)
@@ -93,6 +94,12 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false
+
+    const failSnapshot = (err: unknown) => {
+      setSnapshot(null)
+      setSnapshotError(err instanceof SnapshotDecodeError ? err.message : '这份链接打不开，请让 Grok Bot 再发一次。')
+      setCommandOpen(true)
+    }
 
     const applyPayload = async (payload: string | null, fromHash: boolean) => {
       if (payload === null) {
@@ -104,10 +111,8 @@ export default function App() {
         return
       }
       if (payload === '') {
-        setSnapshot(null)
-        setSnapshotError('这份链接打不开，请让 Grok Bot 再发一次。')
+        failSnapshot(new SnapshotDecodeError())
         setSnapshotLoading(false)
-        setCommandOpen(true)
         return
       }
       setSnapshotLoading(true)
@@ -120,18 +125,49 @@ export default function App() {
         if (fromHash) saveStoredPayload(payload)
       } catch (err) {
         if (cancelled) return
-        setSnapshot(null)
-        setSnapshotError(err instanceof SnapshotDecodeError ? err.message : '这份链接打不开，请让 Grok Bot 再发一次。')
+        failSnapshot(err)
+      } finally {
+        if (!cancelled) setSnapshotLoading(false)
+      }
+    }
+
+    const applyKey = async (key: string | null) => {
+      if (key === null) return
+      if (key === '') {
+        failSnapshot(new SnapshotDecodeError())
+        setSnapshotLoading(false)
+        return
+      }
+      setSnapshotLoading(true)
+      try {
+        const next = await decryptSnapshotWithKey(key)
+        if (cancelled) return
+        setSnapshot(next)
+        setSnapshotError(null)
         setCommandOpen(true)
+        saveStoredKey(key)
+      } catch (err) {
+        if (cancelled) return
+        failSnapshot(err)
       } finally {
         if (!cancelled) setSnapshotLoading(false)
       }
     }
 
     const boot = async () => {
+      const hashKey = readFragmentKey()
+      if (hashKey !== null) {
+        await applyKey(hashKey)
+        return
+      }
       const fromHash = readFragmentPayload()
       if (fromHash !== null) {
         await applyPayload(fromHash, true)
+        return
+      }
+      const storedKey = loadStoredKey()
+      if (storedKey) {
+        await applyKey(storedKey)
         return
       }
       await applyPayload(loadStoredPayload(), false)
@@ -140,6 +176,11 @@ export default function App() {
     void boot()
 
     const onHash = () => {
+      const hashKey = readFragmentKey()
+      if (hashKey !== null) {
+        void applyKey(hashKey)
+        return
+      }
       const fromHash = readFragmentPayload()
       if (fromHash !== null) void applyPayload(fromHash, true)
     }
@@ -234,7 +275,7 @@ export default function App() {
     setFocusRealm(null)
     setCommandOpen(false)
     worldRef.current?.setCommandView(null)
-    if (readFragmentPayload() !== null) {
+    if (readFragmentPayload() !== null || readFragmentKey() !== null) {
       history.replaceState(null, '', `${location.pathname}${location.search}`)
     }
   }

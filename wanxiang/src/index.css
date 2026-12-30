@@ -421,7 +421,7 @@ button {
   bottom: 0;
   top: 18%;
   overflow: auto;
-  padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+  padding: 8px 16px calc(96px + env(safe-area-inset-bottom));
   border-top: 1px solid rgba(232, 201, 138, 0.38);
   border-radius: 28px 28px 0 0;
   background:
@@ -815,7 +815,7 @@ button {
 .command-dock {
   left: 12px;
   right: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom));
+  bottom: calc(78px + env(safe-area-inset-bottom));
   display: flex;
   justify-content: center;
   animation: command-rise 240ms ease;
@@ -949,7 +949,7 @@ button {
 }
 
 .app-shell.command-mode:not(.command-open) .zoom-hint {
-  bottom: calc(86px + env(safe-area-inset-bottom));
+  bottom: calc(152px + env(safe-area-inset-bottom));
 }
 
 @keyframes command-rise {
